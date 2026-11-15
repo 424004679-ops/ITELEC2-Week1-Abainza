@@ -33,3 +33,7 @@ Console.WriteLine("Status: " + secondTicket.Status);
 Console.WriteLine("\nUpdating second ticket...");
 Console.WriteLine("Update to On Hold: " + secondTicket.UpdateStatus("On Hold"));
 Console.WriteLine("Current Status: " + secondTicket.Status);
+
+Console.WriteLine("\nTesting invalid status...");
+Console.WriteLine("Update to Invalid: " + secondTicket.UpdateStatus("Invalid"));
+Console.WriteLine("Current Status: " + secondTicket.Status);
