@@ -1,69 +1,201 @@
 
-using System.Xml.Linq;
+#nullable enable
+
+using System;
+using System.Data;
+using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
 
 namespace Week3_Prototype;
 
 public partial class Form1 : Form
 {
+    private readonly StudentRepository repository = new();
+    private int selectedStudentId = 0;
+
     public Form1()
     {
         InitializeComponent();
 
-        Text = "Item Management";
+        Text = "Student Records Management";
         StartPosition = FormStartPosition.CenterScreen;
 
         btnAdd.Click += BtnAdd_Click;
-        btnRemove.Click += BtnRemove_Click;
+        btnDelete.Click += btnDelete_Click;
+        dgvStudents.CellClick += dgvStudents_CellClick;
+
+        LoadStudents();
+    }
+
+    private void LoadStudents()
+    {
+        try
+        {
+            dgvStudents.DataSource = repository.GetAllStudents();
+        }
+        catch (SqlException)
+        {
+            MessageBox.Show(
+                "Unable to load student records. Please check the database connection.",
+                "Database Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+        }
+    }
+
+    private bool ValidateInputs()
+    {
+        if (string.IsNullOrWhiteSpace(txtName.Text) ||
+            string.IsNullOrWhiteSpace(txtCourse.Text) ||
+            string.IsNullOrWhiteSpace(txtYear.Text))
+        {
+            MessageBox.Show("Please complete all fields.");
+            return false;
+        }
+
+        if (txtName.Text.Trim().Length > 100 ||
+            txtCourse.Text.Trim().Length > 20)
+        {
+            MessageBox.Show(
+                "Name must not exceed 100 characters and Course must not exceed 20 characters."
+            );
+            return false;
+        }
+
+        if (!int.TryParse(txtYear.Text.Trim(), out int year) ||
+            year < 1 || year > 4)
+        {
+            MessageBox.Show("Year Level must be a number from 1 to 4.");
+            return false;
+        }
+
+        return true;
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
     {
-        string item = txtName.Text.Trim();
+        if (!ValidateInputs())
+            return;
 
-        if (string.IsNullOrWhiteSpace(item))
+        try
         {
-            MessageBox.Show(
-                "Please enter an item.",
-                "Invalid Input",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
+            repository.AddStudent(
+                txtName.Text.Trim(),
+                txtCourse.Text.Trim(),
+                int.Parse(txtYear.Text.Trim())
             );
 
-            txtName.Focus();
-            return;
+            MessageBox.Show("Student added successfully!");
+            LoadStudents();
+            ClearFields();
         }
-
-        lstQueue.Items.Add(item);
-        txtName.Clear();
-        lblStatus.Text = "Item added successfully.";
-        txtName.Focus();
+        catch (SqlException)
+        {
+            MessageBox.Show("Unable to add student. Please check the database.");
+        }
     }
 
-    private void BtnRemove_Click(object? sender, EventArgs e)
+    private void btnView_Click(object? sender, EventArgs e)
     {
-        if (lstQueue.SelectedIndex == -1)
-        {
-            MessageBox.Show(
-                "Please select an item to remove.",
-                "No Selection",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-            );
+        LoadStudents();
+    }
 
+    private void btnUpdate_Click(object? sender, EventArgs e)
+    {
+        if (selectedStudentId == 0)
+        {
+            MessageBox.Show("Please select a student from the table first.");
             return;
         }
 
-        DialogResult result = MessageBox.Show(
-            "Are you sure you want to remove this item?",
-            "Confirm Removal",
+        if (!ValidateInputs())
+            return;
+
+        try
+        {
+            repository.UpdateStudent(
+                selectedStudentId,
+                txtName.Text.Trim(),
+                txtCourse.Text.Trim(),
+                int.Parse(txtYear.Text.Trim())
+            );
+
+            MessageBox.Show("Student updated successfully!");
+            LoadStudents();
+            ClearFields();
+        }
+        catch (SqlException)
+        {
+            MessageBox.Show("Unable to update student. Please check the database.");
+        }
+    }
+
+    private void btnDelete_Click(object? sender, EventArgs e)
+    {
+        if (selectedStudentId == 0)
+        {
+            MessageBox.Show("Please select a student from the table first.");
+            return;
+        }
+
+        DialogResult confirm = MessageBox.Show(
+            "Are you sure you want to delete this student?",
+            "Confirm Delete",
             MessageBoxButtons.YesNo,
             MessageBoxIcon.Question
         );
 
-        if (result == DialogResult.Yes)
+        if (confirm != DialogResult.Yes)
+            return;
+
+        try
         {
-            lstQueue.Items.RemoveAt(lstQueue.SelectedIndex);
-            lblStatus.Text = "Item removed successfully.";
+            repository.DeleteStudent(selectedStudentId);
+
+            MessageBox.Show("Student deleted successfully!");
+            LoadStudents();
+            ClearFields();
         }
+        catch (SqlException)
+        {
+            MessageBox.Show("Unable to delete student. Please check the database.");
+        }
+    }
+
+    private void dgvStudents_CellClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0)
+            return;
+
+        DataGridViewRow row = dgvStudents.Rows[e.RowIndex];
+
+        if (row.Cells["StudentId"].Value == null)
+            return;
+
+        selectedStudentId = Convert.ToInt32(row.Cells["StudentId"].Value);
+        txtName.Text = row.Cells["FullName"].Value?.ToString() ?? "";
+        txtCourse.Text = row.Cells["Course"].Value?.ToString() ?? "";
+        txtYear.Text = row.Cells["YearLevel"].Value?.ToString() ?? "";
+    }
+
+    private void ClearFields()
+    {
+        txtName.Clear();
+        txtCourse.Clear();
+        txtYear.Clear();
+        selectedStudentId = 0;
+    }
+
+    private void Form1_Load(object? sender, EventArgs e)
+    {
+    }
+
+    private void txtCourse_TextChanged(object? sender, EventArgs e)
+    {
+    }
+
+    private void txtName_TextChanged(object? sender, EventArgs e)
+    {
     }
 }
