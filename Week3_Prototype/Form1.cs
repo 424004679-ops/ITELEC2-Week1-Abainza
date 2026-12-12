@@ -3,6 +3,7 @@
 
 using System;
 using System.Data;
+using System.IO;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 
@@ -11,11 +12,22 @@ namespace Week3_Prototype;
 public partial class Form1 : Form
 {
     private readonly StudentRepository repository = new();
+    private readonly string signedInUsername;
     private int selectedStudentId = 0;
 
-    public Form1()
+    private readonly string settingsFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Week3_Prototype"
+    );
+
+    private string CourseSettingsFile =>
+        Path.Combine(settingsFolder, "last_course.txt");
+
+    public Form1(string username)
     {
         InitializeComponent();
+
+        signedInUsername = username;
 
         Text = "Student Records Management";
         StartPosition = FormStartPosition.CenterScreen;
@@ -23,8 +35,85 @@ public partial class Form1 : Form
         btnAdd.Click += BtnAdd_Click;
         btnDelete.Click += btnDelete_Click;
         dgvStudents.CellClick += dgvStudents_CellClick;
+        FormClosing += Form1_FormClosing;
 
+        LoadCourseSetting();
         LoadStudents();
+    }
+
+    private void LoadCourseSetting()
+    {
+        try
+        {
+            if (File.Exists(CourseSettingsFile))
+            {
+                txtCourse.Text = File.ReadAllText(CourseSettingsFile);
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            MessageBox.Show(
+                "Access denied while reading the saved course setting.",
+                "File Access Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+        }
+        catch (IOException)
+        {
+            MessageBox.Show(
+                "Unable to read the saved course setting.",
+                "File Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+        }
+    }
+
+    private void SaveCourseSetting()
+    {
+        try
+        {
+            Directory.CreateDirectory(settingsFolder);
+
+            File.WriteAllText(
+                CourseSettingsFile,
+                txtCourse.Text.Trim()
+            );
+        }
+        catch (UnauthorizedAccessException)
+        {
+            AppLogger.Log(
+                "ERROR",
+                $"Failed to save course setting. Username: {signedInUsername}"
+            );
+
+            MessageBox.Show(
+                "Access denied. The course setting could not be saved.",
+                "File Access Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+        }
+        catch (IOException)
+        {
+            AppLogger.Log(
+                "ERROR",
+                $"Failed to save course setting. Username: {signedInUsername}"
+            );
+
+            MessageBox.Show(
+                "Unable to save the course setting. Please try again.",
+                "File Error",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+        }
+    }
+
+    private void Form1_FormClosing(object? sender, FormClosingEventArgs e)
+    {
+        SaveCourseSetting();
     }
 
     private void LoadStudents()
@@ -86,13 +175,22 @@ public partial class Form1 : Form
                 int.Parse(txtYear.Text.Trim())
             );
 
+            SaveCourseSetting();
+
             MessageBox.Show("Student added successfully!");
             LoadStudents();
             ClearFields();
         }
         catch (SqlException)
         {
-            MessageBox.Show("Unable to add student. Please check the database.");
+            AppLogger.Log(
+                "ERROR",
+                $"Failed to add student record. Username: {signedInUsername}"
+            );
+
+            MessageBox.Show(
+                "Unable to add student. Please check the database."
+            );
         }
     }
 
@@ -121,13 +219,22 @@ public partial class Form1 : Form
                 int.Parse(txtYear.Text.Trim())
             );
 
+            SaveCourseSetting();
+
             MessageBox.Show("Student updated successfully!");
             LoadStudents();
             ClearFields();
         }
         catch (SqlException)
         {
-            MessageBox.Show("Unable to update student. Please check the database.");
+            AppLogger.Log(
+                "ERROR",
+                $"Failed to update student record. Username: {signedInUsername}"
+            );
+
+            MessageBox.Show(
+                "Unable to update student. Please check the database."
+            );
         }
     }
 
@@ -159,7 +266,14 @@ public partial class Form1 : Form
         }
         catch (SqlException)
         {
-            MessageBox.Show("Unable to delete student. Please check the database.");
+            AppLogger.Log(
+                "ERROR",
+                $"Failed to delete student record. Username: {signedInUsername}"
+            );
+
+            MessageBox.Show(
+                "Unable to delete student. Please check the database."
+            );
         }
     }
 
@@ -196,6 +310,23 @@ public partial class Form1 : Form
     }
 
     private void txtName_TextChanged(object? sender, EventArgs e)
+    {
+    }
+
+    private void btnBackDashboard_Click(object? sender, EventArgs e)
+    {
+        SaveCourseSetting();
+
+        DashboardForm dashboard = new DashboardForm(signedInUsername);
+        dashboard.Show();
+        this.Hide();
+    }
+
+    private void lblTitle_Click(object? sender, EventArgs e)
+    {
+    }
+
+    private void btnAdd_Click_1(object? sender, EventArgs e)
     {
     }
 }

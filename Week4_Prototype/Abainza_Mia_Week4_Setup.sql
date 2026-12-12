@@ -14,6 +14,7 @@ GO
 USE Week4DB;
 GO
 
+-- Create Students table
 IF OBJECT_ID('dbo.Students', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Students
@@ -38,7 +39,25 @@ BEGIN
 END;
 GO
 
--- Display the student records
+-- Create Users table for secure login
+IF OBJECT_ID('dbo.Users', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Users
+    (
+        UserId INT IDENTITY(1,1) PRIMARY KEY,
+        Username NVARCHAR(50) NOT NULL UNIQUE,
+        Salt VARBINARY(16) NOT NULL,
+        Hash VARBINARY(32) NOT NULL
+    );
+END;
+GO
+
+-- Display student records
 SELECT StudentId, FullName, Course, YearLevel
 FROM dbo.Students;
+GO
+
+-- Display Users table structure
+SELECT UserId, Username, Salt, Hash
+FROM dbo.Users;
 GO
