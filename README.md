@@ -69,3 +69,50 @@ The application uses SQL Server LocalDB with the following configuration:
 - Authentication: Windows Integrated Authentication
 
 No database passwords or personal credentials are included in this repository.
+
+## Week 7–8 - Finalization, Testing and Documentation
+
+### Additional System Features
+
+- User registration and login.
+- Student record management (Add, View, Update, Delete).
+- Input validation and CSV export.
+- PBKDF2 password hashing.
+- Application logging and saved course preference.
+
+### User Guide
+
+1. Register an account and log in.
+2. Add, view, update, or delete student records.
+3. Export student records using the CSV export function.
+4. Log out after using the application.
+
+### System Architecture
+
+The system uses Windows Forms for the user interface, C# for application logic, and SQL Server LocalDB for database storage. Application logs and saved preferences are stored in the user's AppData folder.
+
+### Security Features
+
+- Passwords are protected using PBKDF2 hashing.
+- Parameterized queries are used for database operations.
+- Passwords are not included in application logs.
+
+### Known Limitations
+
+- Designed for Windows desktop environments.
+- Uses a local SQL Server database.
+- No cloud synchronization is available.
+- Database setup is required before running the application.
+
+### Maintenance
+
+- Back up the database regularly.
+- Check application logs when troubleshooting.
+- Test system functions after code changes.
+- Keep documentation updated.
+
+### Testing and UAT
+
+The system underwent functional testing and regression checking. A representative volunteer user completed five UAT scenarios: login, add student, update student, CSV export, and logout. All five scenarios passed.
+
+UAT results and screenshots are available in `Week7-8_UAT_Results.md` and `Week7-8_Evidence`.
