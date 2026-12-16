@@ -8,13 +8,19 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        using LoginForm loginForm = new LoginForm();
-
-        if (loginForm.ShowDialog() == DialogResult.OK)
+        while (true)
         {
-            Application.Run(
-                new DashboardForm(loginForm.SignedInUsername)
-            );
+            using LoginForm loginForm = new LoginForm();
+
+            if (loginForm.ShowDialog() != DialogResult.OK)
+            {
+                break;
+            }
+
+            using DashboardForm dashboard =
+                new DashboardForm(loginForm.SignedInUsername);
+
+            Application.Run(dashboard);
         }
     }
 }
