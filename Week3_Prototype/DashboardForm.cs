@@ -45,10 +45,12 @@ namespace Week3_Prototype
             this.Hide();
         }
 
+
+
         private void btnLogout_Click(object? sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
-                "Are you sure you want to exit?",
+                "Are you sure you want to logout?",
                 "Confirm Logout",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
@@ -56,9 +58,11 @@ namespace Week3_Prototype
 
             if (result == DialogResult.Yes)
             {
-                Application.Exit();
+                Close();
             }
         }
+
+
 
         private void DashboardForm_Load(object? sender, EventArgs e)
         {
